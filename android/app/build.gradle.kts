@@ -49,3 +49,42 @@ dependencies {
 flutter {
     source = "../.."
 }
+
+tasks.register("createDummyGoogleServices") {
+    val googleServicesFile = file("google-services.json")
+    outputs.upToDateWhen { googleServicesFile.exists() }
+    doLast {
+        if (!googleServicesFile.exists()) {
+            logger.lifecycle("Creating dummy google-services.json...")
+            googleServicesFile.writeText("""{
+  "project_info": {
+    "project_number": "000000000000",
+    "project_id": "dummy-project-id",
+    "storage_bucket": "dummy-project-id.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
+        "android_client_info": {
+          "package_name": "com.example.motogo_app"
+        }
+      },
+      "api_key": [
+        {
+          "current_key": "AIzaFakeKeyForBuildOnly"
+        }
+      ]
+    }
+  ],
+  "configuration_version": "1"
+}""")
+        }
+    }
+}
+
+tasks.configureEach {
+    if (name.startsWith("process") && name.endsWith("GoogleServices")) {
+        dependsOn("createDummyGoogleServices")
+    }
+}
