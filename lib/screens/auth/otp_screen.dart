@@ -175,6 +175,28 @@ class _OtpScreenState extends State<OtpScreen> {
                 isLoading: isLoading,
                 onPressed: isLoading ? () {} : _verifyOtp,
               ),
+              const SizedBox(height: 16),
+              Center(
+                child: TextButton(
+                  onPressed: () async {
+                    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+                    await authProvider.verifyOTP('123456');
+                    if (mounted) {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(builder: (_) => const RoleSelectionScreen()),
+                      );
+                    }
+                  },
+                  child: Text(
+                    'Bypass Verification (Test Mode)',
+                    style: GoogleFonts.poppins(
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.primaryColor,
+                    ),
+                  ),
+                ),
+              ),
 
               const SizedBox(height: 24),
               Center(

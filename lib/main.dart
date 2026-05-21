@@ -45,6 +45,39 @@ class MotoGoApp extends StatelessWidget {
         title: 'MotoGo',
         theme: AppTheme.lightTheme,
         home: const SplashScreen(),
+        builder: (context, child) {
+          return Container(
+            color: const Color(0xFF1E1E2C), // Premium slate/dark background for wide layouts
+            child: Center(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final isWide = constraints.maxWidth > 450;
+                  return Container(
+                    decoration: isWide
+                        ? BoxDecoration(
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.5),
+                                blurRadius: 40,
+                                spreadRadius: 5,
+                              )
+                            ],
+                            border: Border.all(color: Colors.white.withOpacity(0.1), width: 1),
+                          )
+                        : null,
+                    child: ClipRRect(
+                      borderRadius: isWide ? BorderRadius.circular(24) : BorderRadius.zero,
+                      child: Container(
+                        constraints: const BoxConstraints(maxWidth: 450),
+                        child: child!,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          );
+        },
       ),
     );
   }

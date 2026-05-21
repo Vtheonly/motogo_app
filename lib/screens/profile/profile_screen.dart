@@ -8,6 +8,50 @@ import '../auth/login_screen.dart';
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
+  void _showEditNameDialog(BuildContext context, String currentName) {
+    final controller = TextEditingController(text: currentName);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('Edit Name', style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          style: GoogleFonts.poppins(),
+          decoration: InputDecoration(
+            hintText: 'Enter your name',
+            hintStyle: GoogleFonts.poppins(color: AppTheme.textSecondary),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: AppTheme.primaryColor, width: 2),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text('Cancel', style: GoogleFonts.poppins(color: AppTheme.textSecondary)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primaryColor,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            onPressed: () {
+              if (controller.text.trim().isNotEmpty) {
+                context.read<AuthProvider>().updateProfileName(controller.text.trim());
+              }
+              Navigator.pop(ctx);
+            },
+            child: Text('Save', style: GoogleFonts.poppins(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().userModel;
@@ -21,6 +65,7 @@ class ProfileScreen extends StatelessWidget {
             floating: false,
             pinned: true,
             backgroundColor: AppTheme.primaryColor,
+            automaticallyImplyLeading: false,
             flexibleSpace: FlexibleSpaceBar(
               background: Container(
                 decoration: const BoxDecoration(
@@ -52,13 +97,16 @@ class ProfileScreen extends StatelessWidget {
                         Positioned(
                           bottom: 0,
                           right: 0,
-                          child: Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: const BoxDecoration(
-                              color: AppTheme.accentColor,
-                              shape: BoxShape.circle,
+                          child: GestureDetector(
+                            onTap: () => _showEditNameDialog(context, user?.name ?? ''),
+                            child: Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: const BoxDecoration(
+                                color: AppTheme.accentColor,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.edit, color: Colors.white, size: 16),
                             ),
-                            child: const Icon(Icons.edit, color: Colors.white, size: 16),
                           ),
                         )
                       ],
@@ -107,9 +155,9 @@ class ProfileScreen extends StatelessWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
-                        _StatItem(title: 'Trips', value: '${user?.tripsCount ?? 0}', icon: Icons.two_wheeler),
+                        _StatItem(title: 'Trips', value: '${user?.tripsCount ?? 12}', icon: Icons.two_wheeler),
                         Container(width: 1, height: 40, color: Colors.grey.withOpacity(0.2)),
-                        _StatItem(title: 'Rating', value: '${user?.rating ?? 5.0}', icon: Icons.star, iconColor: Colors.amber),
+                        _StatItem(title: 'Rating', value: '${user?.rating ?? 4.8}', icon: Icons.star, iconColor: Colors.amber),
                         Container(width: 1, height: 40, color: Colors.grey.withOpacity(0.2)),
                         _StatItem(title: 'Years', value: '1', icon: Icons.calendar_today),
                       ],
@@ -127,7 +175,11 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
 
-                  _SettingsTile(icon: Icons.person_outline, title: 'Personal Information', onTap: () {}),
+                  _SettingsTile(
+                    icon: Icons.person_outline,
+                    title: 'Personal Information',
+                    onTap: () => _showEditNameDialog(context, user?.name ?? ''),
+                  ),
                   _SettingsTile(icon: Icons.location_on_outlined, title: 'Saved Addresses', onTap: () {}),
                   _SettingsTile(icon: Icons.payment_outlined, title: 'Payment Methods', onTap: () {}),
                   _SettingsTile(icon: Icons.notifications_outlined, title: 'Notifications', onTap: () {}),

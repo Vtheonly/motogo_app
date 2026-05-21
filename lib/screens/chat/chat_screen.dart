@@ -18,18 +18,52 @@ class _ChatScreenState extends State<ChatScreen> {
   final List<Map<String, dynamic>> _messages = [
     {"text": "I'm on my way!", "isMe": false, "time": "10:30 AM"},
     {"text": "Great, I'm waiting outside.", "isMe": true, "time": "10:31 AM"},
-    {"text": "Can you see a red gate?", "isMe": false, "time": "10:35 AM"},
   ];
+
+  String _formatTime(DateTime time) {
+    final hour = time.hour > 12 ? time.hour - 12 : (time.hour == 0 ? 12 : time.hour);
+    final ampm = time.hour >= 12 ? "PM" : "AM";
+    return "${hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')} $ampm";
+  }
 
   void _sendMessage() {
     if (_msgController.text.trim().isEmpty) return;
+    final text = _msgController.text.trim();
     setState(() {
       _messages.add({
-        "text": _msgController.text,
+        "text": text,
         "isMe": true,
-        "time": "Just now",
+        "time": _formatTime(DateTime.now()),
       });
       _msgController.clear();
+    });
+
+    // Simulated driver response after 2 seconds
+    javaScriptAutoReply(text);
+  }
+
+  void javaScriptAutoReply(String userText) {
+    Future.delayed(const Duration(seconds: 2), () {
+      if (!mounted) return;
+      String reply = "Got it! I am navigating to your pickup spot now.";
+      final lower = userText.toLowerCase();
+      if (lower.contains("where") || lower.contains("far")) {
+        reply = "Just passing the main roundabout, I should be there in about 2 minutes.";
+      } else if (lower.contains("hello") || lower.contains("hi")) {
+        reply = "Hello! I am your MotoGo driver. Heading your way now.";
+      } else if (lower.contains("gate") || lower.contains("door") || lower.contains("jacket")) {
+        reply = "Understood. I will look out for you!";
+      } else if (lower.contains("ok") || lower.contains("okay") || lower.contains("thanks")) {
+        reply = "👍";
+      }
+
+      setState(() {
+        _messages.add({
+          "text": reply,
+          "isMe": false,
+          "time": _formatTime(DateTime.now()),
+        });
+      });
     });
   }
 

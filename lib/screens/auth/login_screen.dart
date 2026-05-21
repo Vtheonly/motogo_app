@@ -195,6 +195,29 @@ class _LoginScreenState extends State<LoginScreen> {
                               onPressed: isLoading ? () {} : _submit,
                               icon: Icons.arrow_forward_rounded,
                             ),
+                            const SizedBox(height: 16),
+                            Center(
+                              child: TextButton(
+                                onPressed: () {
+                                  // Triggers demo fallback in AuthProvider and goes to OTP Screen
+                                  final authProvider = Provider.of<AuthProvider>(context, listen: false);
+                                  authProvider.sendOTP('+213555000000');
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => const OtpScreen(phone: 'Demo Mode (Bypassed)'),
+                                    ),
+                                  );
+                                },
+                                child: Text(
+                                  'Bypass to OTP Screen (Demo)',
+                                  style: GoogleFonts.poppins(
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.primaryColor,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ),
