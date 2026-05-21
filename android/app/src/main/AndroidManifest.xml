@@ -17,6 +17,10 @@
         android:label="motogo_app"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- Disable Impeller (Vulkan renderer) — Waydroid's Vulkan drivers crash with format 0x38 -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableImpeller"
+            android:value="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
