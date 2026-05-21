@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import '../main.dart' show isFirebaseAvailable;
 import 'dart:math' as math;
 import '../config/theme.dart';
 import '../providers/auth_provider.dart';
@@ -80,11 +81,19 @@ class _SplashScreenState extends State<SplashScreen>
     if (!mounted) return;
 
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    await authProvider.initialize();
+    
+    // Only attempt Firebase auth check if Firebase initialized successfully
+    if (isFirebaseAvailable) {
+      try {
+        await authProvider.initialize();
+      } catch (e) {
+        debugPrint('Auth initialization error: $e');
+      }
+    }
 
     if (!mounted) return;
 
-    if (authProvider.isLoggedIn && authProvider.userModel != null) {
+    if (isFirebaseAvailable && authProvider.isLoggedIn && authProvider.userModel != null) {
       if (authProvider.isDriver) {
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (_) => const DriverHomeScreen()),

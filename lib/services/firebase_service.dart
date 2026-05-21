@@ -8,10 +8,12 @@ import '../models/order_model.dart';
 import '../models/message_model.dart';
 
 class FirebaseService {
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final FirebaseStorage _storage = FirebaseStorage.instance;
-  final FirebaseMessaging _messaging = FirebaseMessaging.instance;
+  // Lazy getters — only accessed when a method is actually called,
+  // not at construction time. Prevents crash if Firebase isn't initialized.
+  FirebaseAuth get _auth => FirebaseAuth.instance;
+  FirebaseFirestore get _firestore => FirebaseFirestore.instance;
+  FirebaseStorage get _storage => FirebaseStorage.instance;
+  FirebaseMessaging get _messaging => FirebaseMessaging.instance;
 
   // ==================== AUTH ====================
   User? get currentUser => _auth.currentUser;

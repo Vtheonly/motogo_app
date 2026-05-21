@@ -9,9 +9,22 @@ import 'providers/chat_provider.dart';
 import 'providers/location_provider.dart';
 import 'screens/splash_screen.dart';
 
+// Global flag to track if Firebase is safely initialized
+bool isFirebaseAvailable = false;
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
+
+  try {
+    await Firebase.initializeApp();
+    isFirebaseAvailable = true;
+    debugPrint('Firebase initialized successfully.');
+  } catch (e) {
+    isFirebaseAvailable = false;
+    debugPrint('Firebase initialization failed. Running in offline/demo mode.');
+    debugPrint('Error details: $e');
+  }
+
   runApp(const MotoGoApp());
 }
 
