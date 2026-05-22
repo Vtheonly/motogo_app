@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:provider/provider.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
-import '../../config/theme.dart';
-import '../../config/constants.dart';
+import 'package:provider/provider.dart';
+import '../../providers/map_provider.dart';
 import '../../providers/auth_provider.dart';
-import '../../widgets/animated_bottom_nav.dart';
-import '../../widgets/under_construction_placeholder.dart';
+import 'driver_requests_screen.dart';
+import 'driver_stats_screen.dart';
 import '../profile/profile_screen.dart';
 
 class DriverHomeScreen extends StatefulWidget {
@@ -19,218 +17,153 @@ class DriverHomeScreen extends StatefulWidget {
 
 class _DriverHomeScreenState extends State<DriverHomeScreen> {
   int _currentIndex = 0;
-  bool _isOnline = false;
 
-  Widget _buildBody() {
-    switch (_currentIndex) {
-      case 0:
-        return _buildDriveContent();
-      case 1:
-        return const UnderConstructionPlaceholder(featureName: 'Requests');
-      case 2:
-        return const UnderConstructionPlaceholder(featureName: 'Stats');
-      case 3:
-        return const ProfileScreen();
-      default:
-        return _buildDriveContent();
-    }
-  }
+  final List<Widget> _screens = [
+    const DriverMapTab(),
+    const DriverRequestsScreen(),
+    const DriverStatsScreen(),
+    const ProfileScreen(),
+  ];
 
-  Widget _buildDriveContent() {
-    return Stack(
-      children: [
-        // Driver Map Background
-        Positioned.fill(
-          child: FlutterMap(
-            options: const MapOptions(
-              initialCenter: LatLng(AppConstants.defaultLat, AppConstants.defaultLng),
-              initialZoom: AppConstants.defaultZoom,
-            ),
-            children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.motogo.app',
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: IndexedStack(
+        index: _currentIndex,
+        children: _screens,
+      ),
+      bottomNavigationBar: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.06),
+              blurRadius: 10,
+              offset: const Offset(0, -2),
+            )
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(30),
+          child: BottomNavigationBar(
+            currentIndex: _currentIndex,
+            onTap: (index) {
+              setState(() {
+                _currentIndex = index;
+              });
+            },
+            type: BottomNavigationBarType.fixed,
+            backgroundColor: const Color(0xFFFAFAFA),
+            selectedItemColor: const Color(0xFF6F6BFF),
+            unselectedItemColor: Colors.grey,
+            showSelectedLabels: true,
+            showUnselectedLabels: false,
+            items: const [
+              BottomNavigationBarItem(
+                icon: Icon(Icons.motorcycle_outlined),
+                activeIcon: Icon(Icons.motorcycle),
+                label: 'Drive',
               ),
-              // Driver marker
-              MarkerLayer(
-                markers: [
-                  Marker(
-                    point: const LatLng(AppConstants.defaultLat, AppConstants.defaultLng),
-                    width: 50,
-                    height: 50,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: _isOnline ? AppTheme.primaryColor : Colors.grey,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 3),
-                        boxShadow: [
-                          BoxShadow(
-                            color: (_isOnline ? AppTheme.primaryColor : Colors.grey).withOpacity(0.5),
-                            blurRadius: 10,
-                            spreadRadius: 2,
-                          )
-                        ]
-                      ),
-                      child: const Icon(Icons.two_wheeler_rounded, color: Colors.white, size: 24),
-                    ),
-                  )
-                ],
+              BottomNavigationBarItem(
+                icon: Icon(Icons.list_alt_outlined),
+                activeIcon: Icon(Icons.list_alt),
+                label: 'Requests',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.bar_chart_outlined),
+                activeIcon: Icon(Icons.bar_chart),
+                label: 'Stats',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.person_outline),
+                activeIcon: Icon(Icons.person),
+                label: 'Account',
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
 
-        // Top Header Area (Online Toggle & Earnings)
+class DriverMapTab extends StatefulWidget {
+  const DriverMapTab({super.key});
+
+  @override
+  State<DriverMapTab> createState() => _DriverMapTabState();
+}
+
+class _DriverMapTabState extends State<DriverMapTab> {
+  bool _isOnline = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final mapProv = Provider.of<MapProvider>(context);
+
+    return Stack(
+      children: [
+        FlutterMap(
+          options: MapOptions(
+            initialCenter: mapProv.currentLocation,
+            initialZoom: 14.5,
+          ),
+          children: [
+            TileLayer(
+              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              userAgentPackageName: 'com.example.motogo_app',
+            ),
+            MarkerLayer(
+              markers: [
+                Marker(
+                  point: mapProv.currentLocation,
+                  width: 45,
+                  height: 45,
+                  child: Container(
+                    decoration: const BoxDecoration(color: Colors.blue, shape: BoxShape.circle),
+                    child: const Icon(Icons.navigation, color: Colors.white, size: 22),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        // Online toggle top bar
         SafeArea(
           child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+            child: Column(
               children: [
-                // Earnings Glass Card
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.9),
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
-                        blurRadius: 10,
-                      )
-                    ]
+                    color: _isOnline ? const Color(0xFF4EE39D) : Colors.white,
+                    borderRadius: BorderRadius.circular(30),
+                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 10)],
                   ),
                   child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Icon(Icons.account_balance_wallet_rounded, color: AppTheme.successColor, size: 20),
-                      const SizedBox(width: 8),
                       Text(
-                        '2,450 DZD',
-                        style: GoogleFonts.poppins(
-                          fontSize: 16,
+                        _isOnline ? 'YOU ARE ONLINE' : 'TAP TO GO ONLINE',
+                        style: TextStyle(
+                          color: _isOnline ? Colors.white : Colors.black87,
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.textPrimary,
+                          fontSize: 15,
                         ),
                       ),
-                    ],
-                  ),
-                ),
-
-                // Profile Icon
-                Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.9),
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
-                        blurRadius: 10,
-                      )
-                    ]
-                  ),
-                  child: IconButton(
-                    icon: const Icon(Icons.person_outline, color: AppTheme.textPrimary),
-                    onPressed: () {
-                      setState(() {
-                        _currentIndex = 3; // Switch to Account/Profile tab
-                      });
-                    },
-                  ),
-                )
-              ],
-            ),
-          ),
-        ),
-
-        // Bottom Sheet (Online/Offline Controls)
-        Positioned(
-          bottom: 0,
-          left: 0,
-          right: 0,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 100), // Padding for BottomNav
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
-                  blurRadius: 30,
-                  offset: const Offset(0, -5),
-                )
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 24),
-                  decoration: BoxDecoration(
-                    color: Colors.grey[300],
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                Text(
-                  _isOnline ? "You're Online" : "You're Offline",
-                  style: GoogleFonts.poppins(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: _isOnline ? AppTheme.primaryColor : AppTheme.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  _isOnline ? "Searching for rides and deliveries..." : "Go online to start receiving requests",
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    color: AppTheme.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 32),
-                
-                // Big Toggle Button
-                GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      _isOnline = !_isOnline;
-                    });
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 300),
-                    width: 80,
-                    height: 80,
-                    decoration: BoxDecoration(
-                      color: _isOnline ? Colors.white : AppTheme.primaryColor,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: _isOnline ? AppTheme.primaryColor : Colors.transparent,
-                        width: 4,
+                      Switch(
+                        value: _isOnline,
+                        activeColor: Colors.white,
+                        activeTrackColor: const Color(0xFF19C37A),
+                        onChanged: (val) {
+                          setState(() {
+                            _isOnline = val;
+                          });
+                        },
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: (_isOnline ? AppTheme.primaryColor : AppTheme.primaryColor).withOpacity(0.3),
-                          blurRadius: 20,
-                          offset: const Offset(0, 8),
-                        )
-                      ]
-                    ),
-                    child: Icon(
-                      Icons.power_settings_new_rounded,
-                      size: 40,
-                      color: _isOnline ? AppTheme.primaryColor : Colors.white,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  _isOnline ? "TAP TO GO OFFLINE" : "TAP TO GO ONLINE",
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.5,
-                    color: AppTheme.textSecondary,
+                    ],
                   ),
                 ),
               ],
@@ -238,35 +171,6 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
           ),
         ),
       ],
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      body: Stack(
-        children: [
-          _buildBody(),
-
-          // Bottom Nav
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            child: AnimatedBottomNav(
-              currentIndex: _currentIndex,
-              onTap: (idx) => setState(() => _currentIndex = idx),
-              items: const [
-                AnimatedNavItem(icon: Icons.drive_eta_outlined, activeIcon: Icons.drive_eta_rounded, label: 'Drive'),
-                AnimatedNavItem(icon: Icons.list_alt_outlined, activeIcon: Icons.list_alt_rounded, label: 'Requests'),
-                AnimatedNavItem(icon: Icons.bar_chart_outlined, activeIcon: Icons.bar_chart_rounded, label: 'Stats'),
-                AnimatedNavItem(icon: Icons.person_outline, activeIcon: Icons.person_rounded, label: 'Account'),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

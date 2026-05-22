@@ -1,56 +1,51 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-
 class MessageModel {
   final String id;
-  final String orderId;
-  final String type; // text, image, voice
-  final String? text;
+  final String senderId;
+  final String receiverId;
+  final String text;
   final String? imageUrl;
   final String? voiceUrl;
-  final String senderId;
-  final String? senderName;
-  final DateTime? createdAt;
-  final bool isDeleted;
+  final int? voiceDuration; // in seconds
+  final DateTime timestamp;
+  final bool isRead;
 
   MessageModel({
     required this.id,
-    required this.orderId,
-    required this.type,
-    this.text,
+    required this.senderId,
+    required this.receiverId,
+    required this.text,
     this.imageUrl,
     this.voiceUrl,
-    required this.senderId,
-    this.senderName,
-    this.createdAt,
-    this.isDeleted = false,
+    this.voiceDuration,
+    required this.timestamp,
+    required this.isRead,
   });
 
   Map<String, dynamic> toMap() {
     return {
-      'orderId': orderId,
-      'type': type,
-      'text': text ?? '',
-      'imageUrl': imageUrl ?? '',
-      'voiceUrl': voiceUrl ?? '',
+      'id': id,
       'senderId': senderId,
-      'senderName': senderName ?? '',
-      'createdAt': createdAt ?? DateTime.now(),
-      'isDeleted': isDeleted,
+      'receiverId': receiverId,
+      'text': text,
+      'imageUrl': imageUrl,
+      'voiceUrl': voiceUrl,
+      'voiceDuration': voiceDuration,
+      'timestamp': timestamp.toIso8601String(),
+      'isRead': isRead,
     };
   }
 
-  factory MessageModel.fromMap(Map<String, dynamic> map, String id) {
+  factory MessageModel.fromMap(Map<String, dynamic> map) {
     return MessageModel(
-      id: id,
-      orderId: map['orderId'] ?? '',
-      type: map['type'] ?? 'text',
-      text: map['text'],
+      id: map['id'] ?? '',
+      senderId: map['senderId'] ?? '',
+      receiverId: map['receiverId'] ?? '',
+      text: map['text'] ?? '',
       imageUrl: map['imageUrl'],
       voiceUrl: map['voiceUrl'],
-      senderId: map['senderId'] ?? '',
-      senderName: map['senderName'],
-      createdAt: (map['createdAt'] as Timestamp?)?.toDate(),
-      isDeleted: map['isDeleted'] ?? false,
+      voiceDuration: map['voiceDuration'],
+      timestamp: DateTime.parse(map['timestamp'] ?? DateTime.now().toIso8601String()),
+      isRead: map['isRead'] ?? false,
     );
   }
 }

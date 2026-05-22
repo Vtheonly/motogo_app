@@ -1,30 +1,20 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
-
-import 'config/theme.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'providers/auth_provider.dart';
-import 'providers/order_provider.dart';
 import 'providers/chat_provider.dart';
-import 'providers/location_provider.dart';
+import 'providers/map_provider.dart';
+import 'providers/trip_provider.dart';
 import 'screens/splash_screen.dart';
-
-// Global flag to track if Firebase is safely initialized
-bool isFirebaseAvailable = false;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
   try {
     await Firebase.initializeApp();
-    isFirebaseAvailable = true;
-    debugPrint('Firebase initialized successfully.');
   } catch (e) {
-    isFirebaseAvailable = false;
-    debugPrint('Firebase initialization failed. Running in offline/demo mode.');
-    debugPrint('Error details: $e');
+    // Dynamic fallback mode automatically engaged
   }
-
   runApp(const MotoGoApp());
 }
 
@@ -36,48 +26,43 @@ class MotoGoApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
-        ChangeNotifierProvider(create: (_) => OrderProvider()),
+        ChangeNotifierProvider(create: (_) => MapProvider()),
+        ChangeNotifierProvider(create: (_) => TripProvider()),
         ChangeNotifierProvider(create: (_) => ChatProvider()),
-        ChangeNotifierProvider(create: (_) => LocationProvider()),
       ],
       child: MaterialApp(
-        debugShowCheckedModeBanner: false,
         title: 'MotoGo',
-        theme: AppTheme.lightTheme,
-        home: const SplashScreen(),
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          useMaterial3: true,
+          colorSchemeSeed: const Color(0xFF6F6BFF),
+          textTheme: GoogleFonts.poppinsTextTheme(Theme.of(context).textTheme),
+        ),
+        // Enforces centered phone UI for Waydroid / Wide desktop aspect ratios
         builder: (context, child) {
-          return Container(
-            color: const Color(0xFF1E1E2C), // Premium slate/dark background for wide layouts
-            child: Center(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final isWide = constraints.maxWidth > 450;
-                  return Container(
-                    decoration: isWide
-                        ? BoxDecoration(
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.5),
-                                blurRadius: 40,
-                                spreadRadius: 5,
-                              )
-                            ],
-                            border: Border.all(color: Colors.white.withOpacity(0.1), width: 1),
-                          )
-                        : null,
-                    child: ClipRRect(
-                      borderRadius: isWide ? BorderRadius.circular(24) : BorderRadius.zero,
-                      child: Container(
-                        constraints: const BoxConstraints(maxWidth: 450),
-                        child: child!,
-                      ),
-                    ),
-                  );
-                },
+          return Scaffold(
+            backgroundColor: const Color(0xFF0F0E17),
+            body: Center(
+              child: ClipRect(
+                child: Container(
+                  constraints: const BoxConstraints(maxWidth: 450),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.4),
+                        blurRadius: 24,
+                        spreadRadius: 8,
+                      )
+                    ],
+                  ),
+                  child: child,
+                ),
               ),
             ),
           );
         },
+        home: const SplashScreen(),
       ),
     );
   }

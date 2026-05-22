@@ -1,27 +1,63 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import '../services/firebase_service.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/user_model.dart';
 
-class AuthProvider extends ChangeNotifier {
-  final FirebaseService _firebaseService = FirebaseService();
-  User? _user;
+class AuthProvider with ChangeNotifier {
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final FirebaseFirestore _db = FirebaseFirestore.instance;
+
   UserModel? _userModel;
   bool _isLoading = false;
-  bool _isLoggedIn = false;
-  String? _verificationId;
+  bool _isDriver = false;
 
-  User? get user => _user;
   UserModel? get userModel => _userModel;
+  UserModel? get currentUser => _userModel; // Alias for safety across screens
   bool get isLoading => _isLoading;
-  bool get isLoggedIn => _isLoggedIn;
-  String? get verificationId => _verificationId;
+  bool get isDriver => _isDriver;
+  bool get isDriverMode => _isDriver; // Alias for safety
 
-  Future<void> initialize() async {
-    _user = _firebaseService.currentUser;
-    _isLoggedIn = _user != null;
-    if (_isLoggedIn) {
-      _userModel = await _firebaseService.getUser(_user!.uid);
+  AuthProvider() {
+    _initializeUser();
+  }
+
+  void _initializeUser() {
+    _auth.authStateChanges().listen((User? user) async {
+      if (user != null) {
+        await fetchUserData(user.uid);
+      } else {
+        _setLocalMockUser();
+      }
+    });
+  }
+
+  void _setLocalMockUser() {
+    _userModel = UserModel(
+      uid: 'mock_user_123',
+      name: 'Rider',
+      email: 'rider@motogo.com',
+      phone: '+213555000000',
+      rating: 4.8,
+      tripsCount: 12,
+      isDriver: false,
+      walletBalance: 2450.00,
+      avatarUrl: '',
+      yearsActive: 1,
+    );
+    notifyListeners();
+  }
+
+  Future<void> fetchUserData(String uid) async {
+    try {
+      DocumentSnapshot doc = await _db.collection('users').doc(uid).get();
+      if (doc.exists) {
+        _userModel = UserModel.fromMap(doc.data() as Map<String, dynamic>);
+        _isDriver = _userModel?.isDriver ?? false;
+      } else {
+        _setLocalMockUser();
+      }
+    } catch (e) {
+      _setLocalMockUser();
     }
     notifyListeners();
   }
@@ -29,111 +65,93 @@ class AuthProvider extends ChangeNotifier {
   Future<void> sendOTP(String phone) async {
     _isLoading = true;
     notifyListeners();
-    try {
-      await _firebaseService.verifyPhone(phone, (verificationId) {
-        _verificationId = verificationId;
-        _isLoading = false;
-        notifyListeners();
-      });
-    } catch (e) {
-      _isLoading = false;
-      // Fallback: If Firebase fails, mock verification ID for testing/demo mode
-      _verificationId = 'demo_verification_id';
-      notifyListeners();
-      debugPrint('Firebase sendOTP failed ($e). Falling back to demo mode.');
-    }
+    // Simulate API delay for sending OTP
+    await Future.delayed(const Duration(seconds: 1));
+    _isLoading = false;
+    notifyListeners();
   }
 
-  Future<bool> verifyOTP(String smsCode) async {
+  Future<bool> verifyOTP(String otp) async {
     _isLoading = true;
     notifyListeners();
-
-    // Check for demo verification ID fallback or general test bypass
-    if (_verificationId == 'demo_verification_id' || smsCode == '123456') {
-      _user = null; // No real Firebase user in demo mode
-      _userModel = UserModel(
-        uid: 'demo_user_uid',
-        phone: '+213555000000',
-        role: '', // Empty role to prompt role selection screen
-        createdAt: DateTime.now(),
-      );
-      _isLoggedIn = true;
-      _isLoading = false;
-      notifyListeners();
-      return true;
-    }
-
-    try {
-      final credential = await _firebaseService.verifyOTP(
-        _verificationId!,
-        smsCode,
-      );
-      _user = credential.user;
-      _isLoggedIn = true;
-      _isLoading = false;
-      notifyListeners();
-      return true;
-    } catch (e) {
-      _isLoading = false;
-      notifyListeners();
-      return false;
-    }
+    await Future.delayed(const Duration(seconds: 1));
+    
+    // Simulate successful OTP validation and instantiate mock profile
+    _userModel = UserModel(
+      uid: 'mock_user_123',
+      name: 'Rider',
+      email: 'rider@motogo.com',
+      phone: '+213555000000',
+      rating: 4.8,
+      tripsCount: 12,
+      isDriver: _isDriver,
+      walletBalance: 2450.00,
+      avatarUrl: '',
+      yearsActive: 1,
+    );
+    
+    _isLoading = false;
+    notifyListeners();
+    return true;
   }
 
   Future<void> selectRole(String role) async {
-    // If it's a test/demo user, don't try to save to firestore, just update local state
-    if (_user == null && _userModel?.uid == 'demo_user_uid') {
-      _userModel = UserModel(
-        uid: 'demo_user_uid',
-        phone: '+213555000000',
-        role: role,
-        createdAt: DateTime.now(),
-      );
-      notifyListeners();
-      return;
+    _isLoading = true;
+    notifyListeners();
+    _isDriver = (role.toLowerCase() == 'driver');
+    if (_userModel != null) {
+      _userModel = _userModel!.copyWith(isDriver: _isDriver);
     }
-
-    if (_user == null) return;
-    final userModel = UserModel(
-      uid: _user!.uid,
-      phone: _user!.phoneNumber ?? '',
-      role: role,
-      createdAt: DateTime.now(),
-    );
-    await _firebaseService.saveUser(userModel);
-    _userModel = userModel;
+    await Future.delayed(const Duration(milliseconds: 500));
+    _isLoading = false;
     notifyListeners();
   }
 
-  Future<void> updateProfileName(String name) async {
-    if (_userModel == null) return;
+  Future<bool> loginWithPhone(String phone) async {
+    _isLoading = true;
+    notifyListeners();
+    await Future.delayed(const Duration(seconds: 1));
+    
     _userModel = UserModel(
-      uid: _userModel!.uid,
-      phone: _userModel!.phone,
-      name: name,
-      role: _userModel!.role,
-      photoUrl: _userModel!.photoUrl,
-      rating: _userModel!.rating,
-      tripsCount: _userModel!.tripsCount,
-      createdAt: _userModel!.createdAt,
+      uid: 'mock_user_123',
+      name: 'Rider',
+      email: 'rider@motogo.com',
+      phone: phone,
+      rating: 4.8,
+      tripsCount: 12,
+      isDriver: _isDriver,
+      walletBalance: 2450.00,
+      avatarUrl: '',
+      yearsActive: 1,
     );
-    if (_user != null) {
-      await _firebaseService.saveUser(_userModel!);
+    
+    _isLoading = false;
+    notifyListeners();
+    return true;
+  }
+
+  void toggleDriverMode(bool val) {
+    _isDriver = val;
+    if (_userModel != null) {
+      _userModel = _userModel!.copyWith(isDriver: val);
     }
     notifyListeners();
   }
 
-  Future<void> signOut() async {
-    if (_user != null) {
-      await _firebaseService.signOut();
-    }
-    _user = null;
+  Future<void> updateProfile({required String name, required String email, required String phone}) async {
+    if (_userModel == null) return;
+    _userModel = _userModel!.copyWith(name: name, email: email, phone: phone);
+    notifyListeners();
+  }
+
+  Future<void> updateWalletBalance(double amount) async {
+    if (_userModel == null) return;
+    _userModel = _userModel!.copyWith(walletBalance: _userModel!.walletBalance + amount);
+    notifyListeners();
+  }
+
+  Future<void> logout() async {
     _userModel = null;
-    _isLoggedIn = false;
     notifyListeners();
   }
-
-  bool get isCustomer => _userModel?.role == 'customer';
-  bool get isDriver => _userModel?.role == 'driver';
-  bool get isAdmin => _userModel?.role == 'admin';
 }
